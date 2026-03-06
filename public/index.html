@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArıcılıkAI — Yapay Zeka Destekli Arıcılık Platformu</title>
+    <meta name="description"
+        content="Yapay zeka destekli arıcılık platformu. AI sohbet, bilgi bankası, pazar yeri ve üretici paneli.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ═══ NAVBAR ═══ -->
+    <nav class="navbar">
+        <div class="nav-logo" onclick="navigate('landing')">
+            <div class="nav-logo-icon">🐝</div>
+            <span>Arıcılık<em>AI</em></span>
+        </div>
+        <div class="nav-links">
+            <div class="nav-link active" onclick="navigate('landing')"><i class="fas fa-home"></i> Ana Sayfa</div>
+            <div class="nav-link" onclick="navigate('chat')"><i class="fas fa-robot"></i> AI Asistan</div>
+            <div class="nav-link" onclick="navigate('knowledge')"><i class="fas fa-book"></i> Bilgi Bankası</div>
+            <div class="nav-link" onclick="navigate('marketplace')"><i class="fas fa-store"></i> Pazar Yeri</div>
+            <div class="nav-link" onclick="navigate('agent')"><i class="fas fa-newspaper"></i> Haftalık Bülten</div>
+            <div class="nav-link" onclick="navigate('auth')"><i class="fas fa-user"></i> Giriş</div>
+        </div>
+        <div class="nav-right">
+            <div class="nav-status" id="apiStatus"><i class="fas fa-circle" style="font-size:8px;"></i> Yükleniyor...
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══ PAGE: LANDING ═══ -->
+    <div id="page-landing" class="page active">
+        <div class="hero">
+            <h1>Arıcılığın Geleceği<br><span>Yapay Zeka</span> ile Burada</h1>
+            <p>Kovan bakımından bal hasadına, arı hastalıklarından pazar yerine — ArıcılıkAI ile arıcılık bilgisine
+                anında ulaşın.</p>
+            <div class="hero-btns">
+                <button class="btn btn-gold" onclick="navigate('chat')"><i class="fas fa-robot"></i> AI Asistanla
+                    Konuş</button>
+                <button class="btn btn-outline" onclick="navigate('marketplace')"><i class="fas fa-store"></i> Pazar
+                    Yerini Keşfet</button>
+            </div>
+        </div>
+        <div class="section">
+            <h2 class="section-title">Neler Sunuyoruz?</h2>
+            <p class="section-sub">Arıcılık dünyasının tüm ihtiyaçlarını tek bir platformda buluşturuyoruz.</p>
+            <div class="features-grid">
+                <div class="feature-card" onclick="navigate('chat')">
+                    <div class="fc-icon">🤖</div>
+                    <h3 class="fc-title">AI Arıcılık Asistanı</h3>
+                    <p class="fc-desc">Claude AI destekli uzman asistan ile arıcılık hakkında her şeyi sorun. 9 farklı
+                        uzmanlık alanı.</p>
+                </div>
+                <div class="feature-card" onclick="navigate('knowledge')">
+                    <div class="fc-icon">📚</div>
+                    <h3 class="fc-title">Bilgi Bankası & Rehber</h3>
+                    <p class="fc-desc">15+ detaylı makale, 12 aylık arıcılık takvimi ve kapsamlı konu rehberleri.</p>
+                </div>
+                <div class="feature-card" onclick="navigate('marketplace')">
+                    <div class="fc-icon">🍯</div>
+                    <h3 class="fc-title">Pazar Yeri</h3>
+                    <p class="fc-desc">Doğrudan üreticiden tüketiciye. Onaylı bal, propolis ve arı ürünleri.</p>
+                </div>
+                <div class="feature-card" onclick="navigate('agent')">
+                    <div class="fc-icon">📰</div>
+                    <h3 class="fc-title">Haftalık Bülten</h3>
+                    <p class="fc-desc">AI editörümüz tarafından derlenen, haftanın popüler arıcılık makaleleri ve
+                        özetleri.</p>
+                </div>
+                <div class="feature-card" onclick="navigate('auth')">
+                    <div class="fc-icon">🏪</div>
+                    <h3 class="fc-title">Üretici Paneli</h3>
+                    <p class="fc-desc">Kendi mağazanızı oluşturun, ürünlerinizi listeleyin ve satışlarınızı takip edin.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <div class="fc-icon">🔬</div>
+                    <h3 class="fc-title">Hastalık Teşhis</h3>
+                    <p class="fc-desc">Varroa, Nosema, yavru çürüklüğü — yapay zeka ile erken teşhis ve tedavi
+                        önerileri.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ PAGE: AI CHAT ═══ -->
+    <div id="page-chat" class="page">
+        <div class="chat-layout">
+            <aside class="chat-sidebar">
+                <h3 style="font-size:16px;font-weight:800;color:var(--brown);margin-bottom:16px;">Uzman Kategoriler</h3>
+                <div class="cat-grid" id="catGrid"></div>
+            </aside>
+            <div class="chat-main">
+                <div class="chat-header">
+                    <div class="chat-header-icon">🐝</div>
+                    <div class="chat-header-info">
+                        <h3 id="chatCatTitle">Kovan Bakımı Uzmanı</h3>
+                        <p id="chatCatSub">Claude AI ile arıcılık danışmanlığı</p>
+                    </div>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="chat-msg ai">Merhaba! 🐝 Ben ArıcılıkAI asistanınızım. Sol taraftan bir kategori seçerek
+                        arıcılık hakkında merak ettiğiniz her şeyi sorabilirsiniz.</div>
+                </div>
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+                <form class="chat-input-wrap" onsubmit="sendMessage(event)">
+                    <textarea id="chatInput" placeholder="Arıcılık hakkında bir soru sorun..." rows="1"></textarea>
+                    <button type="submit" class="btn-send"><i class="fas fa-paper-plane"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ PAGE: KNOWLEDGE BASE ═══ -->
+    <div id="page-knowledge" class="page">
+        <div class="kb-layout">
+            <aside class="kb-sidebar">
+                <input type="text" class="kb-search" placeholder="🔍 Makale ara..."
+                    oninput="searchArticles(this.value)">
+                <div class="kb-cat-list" id="kbCatList"></div>
+            </aside>
+            <main class="kb-main" id="kbMain"></main>
+        </div>
+    </div>
+
+    <!-- ═══ PAGE: MARKETPLACE ═══ -->
+    <div id="page-marketplace" class="page">
+        <div class="mp-banner">
+            <h2>🍯 Doğanın Mucizesi Kapınıza Gelsin</h2>
+            <p>Türkiye'nin dört bir yanından, doğrudan üreticiden %100 doğal arı ürünleri.</p>
+        </div>
+        <div class="mp-layout">
+            <aside class="mp-filters">
+                <h3 style="font-size:16px;font-weight:800;color:var(--brown);margin-bottom:20px;"><i
+                        class="fas fa-sliders-h" style="color:var(--honey);margin-right:8px;"></i>Filtrele</h3>
+                <div style="margin-bottom:20px;">
+                    <div style="font-size:14px;font-weight:700;margin-bottom:10px;">Sertifikasyon</div>
+                    <label
+                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
+                            type="checkbox" checked> Onaylı Üretici</label>
+                    <label
+                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
+                            type="checkbox"> Organik Sertifikalı</label>
+                    <label
+                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
+                            type="checkbox"> Lab. Analizli</label>
+                </div>
+                <div style="margin-bottom:20px;">
+                    <div style="font-size:14px;font-weight:700;margin-bottom:10px;">Yöre</div>
+                    <label
+                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
+                            type="checkbox"> Karadeniz</label>
+                    <label
+                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
+                            type="checkbox"> Ege</label>
+                    <label
+                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
+                            type="checkbox"> Doğu Anadolu</label>
+                    <label
+                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
+                            type="checkbox"> Akdeniz</label>
+                </div>
+            </aside>
+            <main class="mp-content">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+                    <div style="font-size:15px;font-weight:600;color:var(--gray-600);"><strong id="prodCount">6</strong>
+                        ürün listeleniyor</div>
+                    <select
+                        style="padding:8px 16px;border:1px solid var(--gray-200);border-radius:8px;font-weight:600;">
+                        <option>En Yeniler</option>
+                        <option>Fiyat: Düşük→Yüksek</option>
+                        <option>Popüler</option>
+                    </select>
+                </div>
+                <div class="mp-grid" id="mpGrid"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ═══ PAGE: AGENT WEEKLY ═══ -->
+    <div id="page-agent" class="page">
+        <div class="agent-hero">
+            <h2>📰 Haftalık Arıcılık Bülteni</h2>
+            <p>Yapay zeka editörümüz tarafından derlenen, haftanın en popüler arıcılık haberleri ve makaleleri.</p>
+        </div>
+        <div class="section">
+            <div
+                style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+                <div>
+                    <span style="font-size:14px;color:var(--gray-500);" id="agentWeekLabel">Yükleniyor...</span>
+                </div>
+                <button class="btn btn-gold" style="padding:10px 24px;font-size:14px;" onclick="generateArticles()">
+                    <i class="fas fa-sync-alt"></i> Yeni Makaleler Üret
+                </button>
+            </div>
+            <div id="agentGrid" class="agent-grid"></div>
+        </div>
+    </div>
+
+    <!-- ═══ PAGE: AUTH ═══ -->
+    <div id="page-auth" class="page">
+        <div id="authView">
+            <div class="auth-box">
+                <div class="auth-icon">🍯</div>
+                <h1 class="auth-title" id="authTitle">Hesabınıza Giriş Yapın</h1>
+                <p class="auth-sub" id="authSub">Yapay zeka araçlarına ve pazar yerine erişin</p>
+                <div id="regRoles" style="display:none;">
+                    <div class="role-selector">
+                        <button type="button" class="role-btn active" id="rUser" onclick="pickRole('user')"><i
+                                class="fas fa-user-circle"></i> Kullanıcı</button>
+                        <button type="button" class="role-btn" id="rProd" onclick="pickRole('producer')"><i
+                                class="fas fa-store"></i> Üretici</button>
+                    </div>
+                </div>
+                <form onsubmit="doAuth(event)">
+                    <div class="form-group" id="nameGrp" style="display:none;"><label>Ad Soyad</label><input type="text"
+                            id="nameIn" class="form-control" placeholder="Adınız Soyadınız"></div>
+                    <div class="form-group"><label>E-posta</label><input type="email" id="emailIn" class="form-control"
+                            placeholder="ornek@mail.com" required></div>
+                    <div class="form-group"><label>Şifre</label><input type="password" id="passIn" class="form-control"
+                            placeholder="••••••" required></div>
+                    <button type="submit" class="btn-primary" id="authBtn">Giriş Yap</button>
+                </form>
+                <div class="auth-switch"><span id="swText">Hesabınız yok mu?</span> <a onclick="toggleAuth()"
+                        id="swLink">Ücretsiz Kayıt Olun</a></div>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashView" style="display:none;">
+            <div class="dash-layout">
+                <aside class="dash-side">
+                    <div class="ds-card">
+                        <div class="ds-avatar" id="dAvatar">AY</div>
+                        <div class="ds-name" id="dName">Kullanıcı</div>
+                        <div class="ds-email" id="dEmail">mail@test.com</div>
+                        <div style="text-align:center;">
+                            <div class="ds-badge" id="dBadge">Üretici</div>
+                        </div>
+                        <div class="ds-menu" id="dMenu"></div>
+                    </div>
+                </aside>
+                <main class="dash-main" id="dashPanels"></main>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ FOOTER ═══ -->
+    <div class="site-footer" id="siteFooter">
+        <p>🐝 ArıcılıkAI — Yapay Zeka Destekli Arıcılık Platformu © 2026</p>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
