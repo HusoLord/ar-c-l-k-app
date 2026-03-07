@@ -1,0 +1,32 @@
+{
+    "name": "ArıcılıkAI — Yapay Zeka Destekli Arıcılık Platformu",
+    "short_name": "ArıcılıkAI",
+    "description": "Yapay zeka destekli arıcılık platformu. AI sohbet, bilgi bankası, pazar yeri ve daha fazlası.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#FFF8F0",
+    "theme_color": "#E8960C",
+    "orientation": "portrait-primary",
+    "scope": "/",
+    "icons": [
+        {
+            "src": "/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "categories": [
+        "business",
+        "education",
+        "food"
+    ],
+    "lang": "tr",
+    "dir": "ltr"
+}

@@ -289,6 +289,7 @@ function displayProducts(products) {
     <div class="prod-card" onclick="showProductDetail('${p.id}')" style="cursor:pointer;">
       <div class="prod-img">
         ${p.verified ? '<div class="prod-badge"><i class="fas fa-check"></i> Onaylı</div>' : ''}
+        <button class="fav-btn" data-id="${p.id}" onclick="event.stopPropagation(); toggleFavorite('${p.id}');" style="position:absolute;top:12px;right:12px;background:rgba(255,255,255,.9);border:none;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.1);z-index:2;">${favorites.includes(p.id) ? '<i class="fas fa-heart" style="color:var(--red);"></i>' : '<i class="far fa-heart"></i>'}</button>
         ${p.emoji}
       </div>
       <div class="prod-body">
@@ -693,6 +694,102 @@ function renderAgentArticles(data) {
 }
 
 // ═══════════════════════
+// GLOBAL SEARCH
+// ═══════════════════════
+let searchTimeout = null;
+
+function globalSearchHandler(query) {
+  clearTimeout(searchTimeout);
+  const box = document.getElementById('searchResults');
+  if (!query || query.length < 2) { box.style.display = 'none'; return; }
+  searchTimeout = setTimeout(async () => {
+    let results = [];
+    // Search articles (client-side)
+    const q = query.toLowerCase();
+    const articleResults = articles.filter(a => a.title.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q) || a.cat.toLowerCase().includes(q));
+    articleResults.forEach(a => results.push({ type: 'article', title: a.title, sub: a.cat + ' • ' + a.time + ' okuma', id: a.id }));
+    // Search products (API)
+    try {
+      const res = await fetch('/api/products');
+      const prods = await res.json();
+      const prodResults = prods.filter(p => p.title.toLowerCase().includes(q) || p.seller.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+      prodResults.forEach(p => results.push({ type: 'product', title: p.title, sub: p.seller + ' • ' + p.price.toLocaleString('tr-TR') + '₺', id: p.id }));
+    } catch { }
+
+    if (results.length === 0) {
+      box.innerHTML = '<div style="padding:24px;text-align:center;color:var(--gray-400);font-size:14px;">Sonuç bulunamadı</div>';
+    } else {
+      box.innerHTML = results.map(r => `
+        <div onclick="${r.type === 'article' ? `navigate('knowledge'); setTimeout(()=>showArticle(${r.id}),100)` : `navigate('marketplace'); setTimeout(()=>showProductDetail('${r.id}'),100)`}; document.getElementById('searchResults').style.display='none'; document.getElementById('globalSearch').value='';"
+          style="padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--gray-50);display:flex;align-items:center;gap:12px;transition:background .2s;" onmouseover="this.style.background='var(--gray-50)'" onmouseout="this.style.background='transparent'">
+          <i class="fas ${r.type === 'article' ? 'fa-book' : 'fa-store'}" style="color:${r.type === 'article' ? 'var(--honey)' : 'var(--green)'};font-size:14px;width:20px;"></i>
+          <div><div style="font-weight:600;font-size:14px;">${r.title}</div><div style="font-size:12px;color:var(--gray-400);">${r.sub}</div></div>
+        </div>
+      `).join('');
+    }
+    box.style.display = 'block';
+  }, 300);
+}
+
+// ═══════════════════════
+// FAVORITES
+// ═══════════════════════
+let favorites = JSON.parse(localStorage.getItem('aricilik_favorites') || '[]');
+
+function toggleFavorite(productId) {
+  const idx = favorites.indexOf(productId);
+  if (idx > -1) { favorites.splice(idx, 1); }
+  else { favorites.push(productId); }
+  localStorage.setItem('aricilik_favorites', JSON.stringify(favorites));
+  updateFavBadge();
+  // Update heart icon in the current view
+  document.querySelectorAll(`.fav-btn[data-id="${productId}"]`).forEach(btn => {
+    btn.innerHTML = favorites.includes(productId) ? '<i class="fas fa-heart" style="color:var(--red);"></i>' : '<i class="far fa-heart"></i>';
+  });
+}
+
+function updateFavBadge() {
+  const badge = document.getElementById('favCount');
+  if (badge) {
+    if (favorites.length > 0) {
+      badge.style.display = 'flex';
+      badge.innerText = favorites.length;
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+}
+
+async function showFavorites() {
+  const modal = document.getElementById('favoritesModal');
+  const content = document.getElementById('favoritesContent');
+  if (favorites.length === 0) {
+    content.innerHTML = '<div style="text-align:center;padding:32px;color:var(--gray-400);"><i class="far fa-heart" style="font-size:48px;margin-bottom:16px;display:block;"></i><p>Henüz favori ürününüz yok</p><p style="font-size:13px;">Ürün kartlarındaki ❤ butonuna tıklayarak favorilere ekleyebilirsiniz.</p></div>';
+  } else {
+    try {
+      const res = await fetch('/api/products');
+      const allProds = await res.json();
+      const favProds = allProds.filter(p => favorites.includes(p.id));
+      content.innerHTML = favProds.length === 0
+        ? '<p style="text-align:center;color:var(--gray-400);padding:20px;">Favori ürünler bulunamadı.</p>'
+        : favProds.map(p => `
+        <div style="display:flex;align-items:center;gap:16px;padding:16px;border:1px solid var(--gray-100);border-radius:12px;margin-bottom:12px;cursor:pointer;" onclick="document.getElementById('favoritesModal').style.display='none'; navigate('marketplace'); setTimeout(()=>showProductDetail('${p.id}'),200);">
+          <div style="font-size:36px;">${p.emoji}</div>
+          <div style="flex:1;">
+            <div style="font-weight:700;font-size:15px;">${p.title}</div>
+            <div style="font-size:13px;color:var(--gray-400);">${p.seller} • ${p.loc}</div>
+            <div style="font-weight:800;color:var(--honey);margin-top:4px;">${p.price.toLocaleString('tr-TR')}₺</div>
+          </div>
+          <button onclick="event.stopPropagation(); toggleFavorite('${p.id}'); showFavorites();" style="background:none;border:none;cursor:pointer;font-size:20px;color:var(--red);"><i class="fas fa-heart"></i></button>
+        </div>
+      `).join('');
+    } catch { content.innerHTML = '<p style="color:var(--red);text-align:center;">Yüklenemedi.</p>'; }
+  }
+  modal.style.display = 'block';
+  modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+}
+
+// ═══════════════════════
 // INIT
 // ═══════════════════════
 window.onload = async function () {
@@ -701,5 +798,6 @@ window.onload = async function () {
   renderKBArticles();
   renderMarketplace();
   checkAPI();
+  updateFavBadge();
   await checkSession();
 };
