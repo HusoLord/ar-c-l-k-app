@@ -1224,6 +1224,379 @@ a {
   margin-bottom: 24px;
 }
 
+/* ─── INSTAGRAM STYLE PROFILE ─── */
+.ig-cover {
+  height: 200px;
+  background: linear-gradient(135deg, #78350F 0%, #92400E 30%, #B45309 60%, #D97706 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.ig-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l25.98 15v30L30 60 4.02 45V15z' fill='none' stroke='rgba(255,255,255,0.06)' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+.ig-cover-edit {
+  position: absolute;
+  bottom: 12px;
+  right: 16px;
+  background: rgba(0, 0, 0, .5);
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.ig-header {
+  max-width: 900px;
+  margin: -60px auto 0;
+  padding: 0 24px;
+  position: relative;
+  z-index: 2;
+}
+
+.ig-header-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.ig-avatar-wrap {
+  flex-shrink: 0;
+}
+
+.ig-avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--honey-dark);
+  border: 4px solid var(--white);
+  box-shadow: 0 0 0 3px var(--honey), var(--shadow-lg);
+}
+
+.ig-info {
+  flex: 1;
+  padding-bottom: 8px;
+}
+
+.ig-name {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--gray-800);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ig-verified {
+  color: var(--honey);
+  font-size: 18px;
+}
+
+.ig-handle {
+  font-size: 14px;
+  color: var(--gray-400);
+  margin-top: 2px;
+}
+
+.ig-header-btns {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.ig-btn {
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--gray-200);
+  background: var(--white);
+  color: var(--gray-800);
+  cursor: pointer;
+  transition: .2s;
+}
+
+.ig-btn:hover {
+  border-color: var(--honey);
+  color: var(--honey-dark);
+}
+
+.ig-btn-primary {
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  color: white;
+  border: none;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, .3);
+}
+
+.ig-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(245, 158, 11, .4);
+}
+
+.ig-stats {
+  display: flex;
+  gap: 0;
+  margin: 20px 0;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--white);
+}
+
+.ig-stat {
+  flex: 1;
+  text-align: center;
+  padding: 16px;
+  border-right: 1px solid var(--gray-200);
+}
+
+.ig-stat:last-child {
+  border-right: none;
+}
+
+.ig-stat-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--gray-800);
+}
+
+.ig-stat-label {
+  font-size: 12px;
+  color: var(--gray-400);
+  margin-top: 2px;
+}
+
+.ig-bio {
+  padding: 16px 0;
+  max-width: 600px;
+}
+
+.ig-bio p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--gray-600);
+}
+
+.ig-bio .ig-loc {
+  font-size: 13px;
+  color: var(--gray-400);
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ig-bio .ig-link {
+  color: var(--honey-dark);
+  font-weight: 600;
+}
+
+.ig-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--gray-200);
+  margin-top: 8px;
+}
+
+.ig-tab {
+  flex: 1;
+  text-align: center;
+  padding: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gray-400);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: .2s;
+}
+
+.ig-tab:hover {
+  color: var(--gray-800);
+}
+
+.ig-tab.active {
+  color: var(--honey-dark);
+  border-bottom-color: var(--honey);
+}
+
+.ig-tab i {
+  margin-right: 6px;
+}
+
+.ig-product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.ig-product {
+  aspect-ratio: 1;
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: .2s;
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.ig-product:hover {
+  opacity: .85;
+  transform: scale(1.02);
+}
+
+.ig-product-emoji {
+  font-size: 48px;
+  margin-bottom: 8px;
+}
+
+.ig-product-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray-800);
+  text-align: center;
+  padding: 0 8px;
+  line-height: 1.3;
+}
+
+.ig-product-price {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--honey-dark);
+  margin-top: 4px;
+}
+
+.ig-product-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  opacity: 0;
+  transition: .3s;
+}
+
+.ig-product:hover .ig-product-overlay {
+  opacity: 1;
+}
+
+.ig-product-overlay span {
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ig-about {
+  padding: 24px 0;
+}
+
+.ig-about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.ig-about-item {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.ig-about-item label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.ig-about-item p {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gray-800);
+  margin-top: 4px;
+}
+
+.ig-tab-content {
+  display: none;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.ig-tab-content.active {
+  display: block;
+}
+
+/* Google auth button */
+.btn-google {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gray-800);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: .2s;
+  margin-bottom: 16px;
+}
+
+.btn-google:hover {
+  border-color: var(--gray-400);
+  box-shadow: var(--shadow);
+}
+
+.btn-google img {
+  width: 20px;
+  height: 20px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+  color: var(--gray-400);
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--gray-200);
+}
+
 /* ─── AGENT WEEKLY BULLETIN ─── */
 .agent-hero {
   background: linear-gradient(135deg, #1E3A5F 0%, #2D5F8A 50%, #3B82B8 100%);

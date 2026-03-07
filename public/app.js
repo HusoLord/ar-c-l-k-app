@@ -271,7 +271,7 @@ function renderMarketplace() {
 }
 
 // ═══════════════════════
-// AUTH & DASHBOARD
+// AUTH & INSTAGRAM PROFILE
 // ═══════════════════════
 let isLogin = true;
 let userRole = 'user';
@@ -293,157 +293,180 @@ function pickRole(r) {
   document.getElementById('rProd').classList.toggle('active', r === 'producer');
 }
 
+// Google Sign-In (demo — shows prompt for Google auth)
+function googleSignIn() {
+  const name = prompt('Google hesabınızla giriş yapılıyor.\n\nGoogle hesap adınızı girin:', 'Arıcı Mehmet');
+  if (!name) return;
+  const email = name.toLowerCase().replace(/\s+/g, '.') + '@gmail.com';
+  userRole = 'producer';
+  loggedInUser = { email, name, role: userRole };
+  buildInstagramProfile(name, email, userRole);
+}
+
 async function doAuth(e) {
   e.preventDefault();
   const email = document.getElementById('emailIn').value;
   const name = document.getElementById('nameIn').value || email.split('@')[0];
   if (!isLogin && (email.includes('uretici') || email.includes('pro'))) userRole = 'producer';
   if (isLogin) userRole = email.includes('uretici') || email.includes('pro') ? 'producer' : 'user';
-
-  // Kullanıcı bilgilerini kaydet
   loggedInUser = { email, name, role: userRole };
+  buildInstagramProfile(name, email, userRole);
+}
 
-  const initials = name.substring(0, 2).toUpperCase();
-  document.getElementById('dAvatar').innerText = initials;
-  document.getElementById('dName').innerText = name;
-  document.getElementById('dEmail').innerText = email;
-  document.getElementById('dBadge').innerText = userRole === 'producer' ? 'Üretici' : 'Kullanıcı';
-
-  // Sunucudan chat geçmişini yükle
+async function buildInstagramProfile(name, email, role) {
+  // Load chat history
   try {
     const res = await fetch('/api/history/' + encodeURIComponent(email));
     savedChatData = await res.json();
-    console.log('💾 Chat geçmişi yüklendi:', Object.keys(savedChatData).length, 'kategori');
   } catch { savedChatData = {}; }
-
-  // Mevcut kategorinin geçmişini chat'e yükle
   selectCategory(selectedCategory);
 
-  // Build menu
-  const menu = document.getElementById('dMenu');
-  if (userRole === 'producer') {
-    menu.innerHTML = `
-      <button class="ds-menu-item active" onclick="showPanel('overview')"><i class="fas fa-home"></i> Genel Bakış</button>
-      <button class="ds-menu-item" onclick="showPanel('profile')"><i class="fas fa-store"></i> Üretici Profili</button>
-      <button class="ds-menu-item" onclick="showPanel('products')"><i class="fas fa-box-open"></i> Aktif İlanlarım</button>
-      <button class="ds-menu-item" onclick="showPanel('add')"><i class="fas fa-plus-circle"></i> Yeni İlan Ekle</button>
-      <button class="ds-menu-item" style="color:var(--red);" onclick="doLogout()"><i class="fas fa-sign-out-alt" style="color:var(--red);"></i> Çıkış</button>
-    `;
-    buildDashPanels();
-  } else {
-    menu.innerHTML = `
-      <button class="ds-menu-item active" onclick="showChatHistory()"><i class="fas fa-robot"></i> AI Soru Geçmişim</button>
-      <button class="ds-menu-item"><i class="fas fa-heart"></i> Favori İlanlar</button>
-      <button class="ds-menu-item" style="color:var(--red);" onclick="doLogout()"><i class="fas fa-sign-out-alt" style="color:var(--red);"></i> Çıkış</button>
-    `;
-    showChatHistory();
-  }
+  // Profile data
+  const initials = name.substring(0, 2).toUpperCase();
+  const handle = '@' + name.toLowerCase().replace(/\s+/g, '');
+  const isProducer = role === 'producer';
+
+  // Fill Instagram header
+  document.getElementById('igAvatar').innerText = initials;
+  document.getElementById('igName').innerHTML = `${name} ${isProducer ? '<i class="fas fa-check-circle ig-verified"></i>' : ''}`;
+  document.getElementById('igHandle').innerText = handle;
+
+  // Bio
+  document.getElementById('igBio').innerHTML = isProducer
+    ? `<p>🐝 Doğal bal üreticisi | Organik arıcılık | Torosların yüksek rakımlarından</p>
+       <div class="ig-loc"><i class="fas fa-map-marker-alt"></i> <span>Antalya, Türkiye</span> • <a class="ig-link" href="#">aricilik.ai</a></div>`
+    : `<p>🍯 ArıcılıkAI kullanıcısı | Arıcılık meraklısı</p>
+       <div class="ig-loc"><i class="fas fa-map-marker-alt"></i> <span>Türkiye</span></div>`;
+
+  // Stats
+  document.getElementById('igPosts').innerText = isProducer ? '6' : '0';
+  document.getElementById('igFollowers').innerText = isProducer ? '248' : '12';
+  document.getElementById('igRating').innerText = isProducer ? '4.9' : '-';
+  document.getElementById('igViews').innerText = isProducer ? '1.2K' : '89';
+
+  // Build tab contents
+  buildIgProducts();
+  buildIgAbout(name, email, role);
+  buildIgContact(name, email);
+  buildIgAddForm();
 
   // Update nav link
   const navLinks = document.querySelectorAll('.nav-link');
   navLinks[5].innerHTML = `<i class="fas fa-user-check"></i> ${name}`;
 
+  // Show dashboard
   document.getElementById('authView').style.display = 'none';
   document.getElementById('dashView').style.display = 'block';
+  showIgTab('products');
 }
 
-function showChatHistory() {
-  const panel = document.getElementById('dashPanels');
-  const totalMsgs = Object.values(savedChatData).reduce((sum, msgs) => sum + msgs.length, 0);
-  const catCount = Object.keys(savedChatData).length;
+// Tab switching
+function showIgTab(tab) {
+  document.querySelectorAll('.ig-tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.ig-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('igTab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  // Highlight correct tab
+  const tabNames = ['products', 'about', 'contact', 'add'];
+  const idx = tabNames.indexOf(tab);
+  if (idx >= 0) document.querySelectorAll('.ig-tab')[idx]?.classList.add('active');
+}
 
-  if (totalMsgs === 0) {
-    panel.innerHTML = '<div class="panel active"><h2 class="panel-title">AI Soru Geçmişim</h2><p style="color:var(--gray-400);">Henüz sorulan soru yok. AI Asistanı kullanarak başlayın!</p></div>';
-    return;
-  }
+// Products grid (Instagram-style)
+function buildIgProducts() {
+  const myProducts = [
+    { emoji: '🍯', name: 'Süzme Çam Balı', price: '350₺', views: 342, likes: 28 },
+    { emoji: '🍯', name: 'Kestane Balı (Organic)', price: '1.250₺', views: 518, likes: 45 },
+    { emoji: '🍯', name: 'Karakovan Petek Bal', price: '600₺', views: 267, likes: 19 },
+    { emoji: '💧', name: 'Saf Propolis Damla', price: '240₺', views: 189, likes: 22 },
+    { emoji: '🌼', name: 'Taze Arı Poleni', price: '320₺', views: 156, likes: 14 },
+    { emoji: '👑', name: 'Arı Sütü (10g)', price: '180₺', views: 121, likes: 11 }
+  ];
 
-  let html = `<div class="panel active">
-      <h2 class="panel-title">AI Soru Geçmişim</h2>
-      <p class="panel-sub">${catCount} kategoride ${Math.floor(totalMsgs / 2)} sohbet kaydedildi.</p>
-      <div style="display:grid;gap:12px;margin-top:16px;">`;
-
-  for (const [catId, msgs] of Object.entries(savedChatData)) {
-    const cat = categories.find(c => c.id === catId);
-    const catName = cat ? cat.name : catId;
-    const userMsgs = msgs.filter(m => m.role === 'user');
-    const lastMsg = userMsgs[userMsgs.length - 1];
-    const lastTime = lastMsg?.ts ? new Date(lastMsg.ts).toLocaleString('tr-TR') : '';
-
-    html += `
-        <div style="border:1px solid var(--gray-200);border-radius:var(--radius);padding:16px;cursor:pointer;transition:all .2s;" 
-             onmouseover="this.style.borderColor='var(--honey)'" onmouseout="this.style.borderColor='var(--gray-200)'"
-             onclick="navigate('chat'); selectCategory('${catId}');">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>🐝 ${catName}</strong>
-            <span style="font-size:11px;color:var(--gray-400);">${lastTime}</span>
+  document.getElementById('igTabProducts').innerHTML = `
+    <div class="ig-product-grid">
+      ${myProducts.map(p => `
+        <div class="ig-product">
+          <div class="ig-product-emoji">${p.emoji}</div>
+          <div class="ig-product-name">${p.name}</div>
+          <div class="ig-product-price">${p.price}</div>
+          <div class="ig-product-overlay">
+            <span><i class="fas fa-heart"></i> ${p.likes}</span>
+            <span><i class="fas fa-eye"></i> ${p.views}</span>
           </div>
-          <div style="font-size:13px;color:var(--gray-500);margin-top:4px;">${userMsgs.length} soru soruldu</div>
-          <div style="font-size:12px;color:var(--gray-400);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Son: ${lastMsg?.content?.substring(0, 80) || ''}...</div>
-        </div>`;
-  }
-
-  html += '</div></div>';
-  panel.innerHTML = html;
-}
-
-function buildDashPanels() {
-  document.getElementById('dashPanels').innerHTML = `
-    <div class="panel active" id="p-overview">
-      <h2 class="panel-title">Genel Bakış</h2>
-      <p class="panel-sub">Pazar yeri istatistikleriniz.</p>
-      <div class="stats-grid">
-        <div class="stat-card"><div class="stat-icon">📦</div><div><div class="stat-val">3</div><div class="stat-label">Aktif İlan</div></div></div>
-        <div class="stat-card"><div class="stat-icon">👁️</div><div><div class="stat-val">1,248</div><div class="stat-label">Görüntülenme</div></div></div>
-        <div class="stat-card"><div class="stat-icon">⭐</div><div><div class="stat-val">4.9</div><div class="stat-label">Puan</div></div></div>
-      </div>
-    </div>
-    <div class="panel" id="p-profile">
-      <h2 class="panel-title">Üretici Profil Bilgileri</h2>
-      <p class="panel-sub">Müşterilerinize gösterilecek bilgileriniz.</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-        <div class="form-group"><label>Mağaza Adı</label><input class="form-control" value="Toroslar Doğal Bal"></div>
-        <div class="form-group"><label>Bölge</label><input class="form-control" value="Antalya / Toros Dağları"></div>
-        <div class="form-group" style="grid-column:1/-1;"><label>Hakkında</label><textarea class="form-control" rows="3">20 yıldır Torosların yüksek rakımlarında gezginci arıcılık yapıyoruz.</textarea></div>
-        <div class="form-group"><label>Kovan Sayısı</label><input type="number" class="form-control" value="120"></div>
-        <div class="form-group"><label>AKS No</label><input class="form-control" value="07-1234"></div>
-      </div>
-      <div style="text-align:right;margin-top:16px;"><button class="btn-primary" style="width:auto;padding:12px 32px;" onclick="alert('Profil güncellendi!')">Kaydet</button></div>
-    </div>
-    <div class="panel" id="p-products">
-      <h2 class="panel-title">Aktif İlanlarım</h2>
-      <p class="panel-sub">Pazar yerinde yayında olan ürünleriniz.</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-        <div style="border:1px solid var(--gray-200);border-radius:var(--radius);padding:20px;display:flex;gap:16px;">
-          <div style="font-size:40px;">🍯</div>
-          <div><div style="font-weight:700;">Süzme Çam Balı (1 Kg)</div><div style="font-size:20px;font-weight:800;color:var(--honey-dark);">350₺</div><div style="font-size:11px;background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:10px;display:inline-block;margin-top:4px;">Yayında</div></div>
         </div>
-        <div style="border:1px solid var(--gray-200);border-radius:var(--radius);padding:20px;display:flex;gap:16px;">
-          <div style="font-size:40px;">🍯</div>
-          <div><div style="font-weight:700;">Karakovan Petek Balı</div><div style="font-size:20px;font-weight:800;color:var(--honey-dark);">600₺</div><div style="font-size:11px;background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:10px;display:inline-block;margin-top:4px;">Yayında</div></div>
-        </div>
-      </div>
-    </div>
-    <div class="panel" id="p-add">
-      <h2 class="panel-title">Yeni İlan Oluştur</h2>
-      <p class="panel-sub">Pazar yerine yeni ürün ekleyin.</p>
-      <form onsubmit="event.preventDefault(); alert('İlan eklendi!'); showPanel('products');">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-          <div class="form-group" style="grid-column:1/-1;"><label>Ürün Başlığı</label><input class="form-control" placeholder="Örn: Hakiki Kestane Balı 1 Kg" required></div>
-          <div class="form-group"><label>Kategori</label><select class="form-control"><option>Süzme Bal</option><option>Petek Bal</option><option>Propolis</option><option>Polen</option><option>Arı Sütü</option></select></div>
-          <div class="form-group"><label>Fiyat (TL)</label><input type="number" class="form-control" required></div>
-          <div class="form-group" style="grid-column:1/-1;"><label>Açıklama</label><textarea class="form-control" rows="3" required></textarea></div>
-        </div>
-        <div style="text-align:right;margin-top:20px;"><button type="submit" class="btn-primary" style="width:auto;padding:14px 40px;">İlanı Yayınla</button></div>
-      </form>
+      `).join('')}
     </div>
   `;
 }
 
-function showPanel(id) {
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.ds-menu-item').forEach(m => m.classList.remove('active'));
-  document.getElementById('p-' + id).classList.add('active');
-  event.currentTarget.classList.add('active');
+// About tab
+function buildIgAbout(name, email, role) {
+  document.getElementById('igTabAbout').innerHTML = `
+    <div class="ig-about">
+      <div class="ig-about-grid">
+        <div class="ig-about-item"><label>İsim</label><p>${name}</p></div>
+        <div class="ig-about-item"><label>E-posta</label><p>${email}</p></div>
+        <div class="ig-about-item"><label>Rol</label><p>${role === 'producer' ? '🏪 Üretici' : '👤 Kullanıcı'}</p></div>
+        <div class="ig-about-item"><label>Katılım</label><p>Mart 2026</p></div>
+        <div class="ig-about-item"><label>Bölge</label><p>📍 Antalya / Toros Dağları</p></div>
+        <div class="ig-about-item"><label>Kovan Sayısı</label><p>🐝 120 Kovan</p></div>
+        <div class="ig-about-item"><label>AKS No</label><p>07-1234</p></div>
+        <div class="ig-about-item"><label>Sertifika</label><p>✅ Organik Üretici</p></div>
+      </div>
+    </div>
+  `;
+}
+
+// Contact tab
+function buildIgContact(name, email) {
+  document.getElementById('igTabContact').innerHTML = `
+    <div class="ig-about">
+      <h3 style="font-size:18px;font-weight:700;color:var(--gray-800);margin-bottom:16px;">📬 ${name} ile İletişim</h3>
+      <div class="ig-about-grid">
+        <div class="ig-about-item"><label>E-posta</label><p>📧 ${email}</p></div>
+        <div class="ig-about-item"><label>Telefon</label><p>📱 0532 *** ** **</p></div>
+        <div class="ig-about-item"><label>Instagram</label><p>📸 @${name.toLowerCase().replace(/\s+/g, '')}</p></div>
+        <div class="ig-about-item"><label>WhatsApp</label><p>💬 Satıcıya Sor</p></div>
+      </div>
+      <div style="margin-top:20px;text-align:center;">
+        <button class="ig-btn ig-btn-primary" style="padding:12px 40px;" onclick="alert('Mesaj gönderildi!')"><i class="fas fa-paper-plane"></i> Mesaj Gönder</button>
+      </div>
+    </div>
+  `;
+}
+
+// Add listing tab
+function buildIgAddForm() {
+  document.getElementById('igTabAdd').innerHTML = `
+    <div class="ig-about">
+      <h3 style="font-size:18px;font-weight:700;color:var(--gray-800);margin-bottom:16px;">📦 Yeni İlan Oluştur</h3>
+      <form onsubmit="event.preventDefault(); alert('İlan başarıyla eklendi! ✅'); showIgTab('products');">
+        <div class="ig-about-grid">
+          <div class="ig-about-item" style="grid-column:1/-1;">
+            <label>Ürün Başlığı</label>
+            <input class="form-control" style="margin-top:8px;" placeholder="Örn: Hakiki Kestane Balı 1 Kg" required>
+          </div>
+          <div class="ig-about-item">
+            <label>Kategori</label>
+            <select class="form-control" style="margin-top:8px;">
+              <option>Süzme Bal</option><option>Petek Bal</option><option>Propolis</option><option>Polen</option><option>Arı Sütü</option>
+            </select>
+          </div>
+          <div class="ig-about-item">
+            <label>Fiyat (₺)</label>
+            <input type="number" class="form-control" style="margin-top:8px;" placeholder="450" required>
+          </div>
+          <div class="ig-about-item" style="grid-column:1/-1;">
+            <label>Açıklama</label>
+            <textarea class="form-control" style="margin-top:8px;" rows="3" placeholder="Ürününüzü detaylı açıklayın..." required></textarea>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:20px;">
+          <button type="submit" class="ig-btn ig-btn-primary" style="padding:14px 48px;font-size:15px;"><i class="fas fa-upload"></i> İlanı Yayınla</button>
+        </div>
+      </form>
+    </div>
+  `;
 }
 
 function doLogout() {
@@ -453,7 +476,7 @@ function doLogout() {
   document.getElementById('authView').style.display = 'block';
   document.getElementById('dashView').style.display = 'none';
   document.querySelectorAll('.nav-link')[5].innerHTML = '<i class="fas fa-user"></i> Giriş';
-  selectCategory(selectedCategory); // Sohbet alanını sıfırla
+  selectCategory(selectedCategory);
 }
 
 // ═══════════════════════

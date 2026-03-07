@@ -220,6 +220,27 @@
                 <div class="auth-icon">🍯</div>
                 <h1 class="auth-title" id="authTitle">Hesabınıza Giriş Yapın</h1>
                 <p class="auth-sub" id="authSub">Yapay zeka araçlarına ve pazar yerine erişin</p>
+
+                <!-- Google Sign-In -->
+                <button class="btn-google" onclick="googleSignIn()">
+                    <svg width="20" height="20" viewBox="0 0 24 24">
+                        <path
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                            fill="#4285F4" />
+                        <path
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                            fill="#34A853" />
+                        <path
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                            fill="#FBBC05" />
+                        <path
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                            fill="#EA4335" />
+                    </svg>
+                    Google ile Giriş Yap
+                </button>
+                <div class="auth-divider">veya</div>
+
                 <div id="regRoles" style="display:none;">
                     <div class="role-selector">
                         <button type="button" class="role-btn active" id="rUser" onclick="pickRole('user')"><i
@@ -242,22 +263,64 @@
             </div>
         </div>
 
-        <!-- Dashboard -->
+        <!-- Instagram-Style Dashboard -->
         <div id="dashView" style="display:none;">
-            <div class="dash-layout">
-                <aside class="dash-side">
-                    <div class="ds-card">
-                        <div class="ds-avatar" id="dAvatar">AY</div>
-                        <div class="ds-name" id="dName">Kullanıcı</div>
-                        <div class="ds-email" id="dEmail">mail@test.com</div>
-                        <div style="text-align:center;">
-                            <div class="ds-badge" id="dBadge">Üretici</div>
-                        </div>
-                        <div class="ds-menu" id="dMenu"></div>
-                    </div>
-                </aside>
-                <main class="dash-main" id="dashPanels"></main>
+            <div class="ig-cover">
+                <button class="ig-cover-edit" onclick="alert('Kapak fotoğrafı özelliği yakında!')"><i
+                        class="fas fa-camera"></i> Kapağı Düzenle</button>
             </div>
+            <div class="ig-header">
+                <div class="ig-header-top">
+                    <div class="ig-avatar-wrap">
+                        <div class="ig-avatar" id="igAvatar">AY</div>
+                    </div>
+                    <div class="ig-info">
+                        <div class="ig-name" id="igName">Kullanıcı <i class="fas fa-check-circle ig-verified"></i></div>
+                        <div class="ig-handle" id="igHandle">@kullanici</div>
+                    </div>
+                    <div class="ig-header-btns">
+                        <button class="ig-btn ig-btn-primary" onclick="showIgTab('add')"><i class="fas fa-plus"></i>
+                            Yeni İlan</button>
+                        <button class="ig-btn" onclick="alert('Profil düzenleme yakında!')"><i class="fas fa-edit"></i>
+                            Düzenle</button>
+                        <button class="ig-btn" onclick="doLogout()" title="Çıkış"><i class="fas fa-sign-out-alt"
+                                style="color:var(--red);"></i></button>
+                    </div>
+                </div>
+                <div class="ig-stats">
+                    <div class="ig-stat">
+                        <div class="ig-stat-val" id="igPosts">3</div>
+                        <div class="ig-stat-label">İlan</div>
+                    </div>
+                    <div class="ig-stat">
+                        <div class="ig-stat-val" id="igFollowers">248</div>
+                        <div class="ig-stat-label">Takipçi</div>
+                    </div>
+                    <div class="ig-stat">
+                        <div class="ig-stat-val" id="igRating">4.9</div>
+                        <div class="ig-stat-label">Puan ⭐</div>
+                    </div>
+                    <div class="ig-stat">
+                        <div class="ig-stat-val" id="igViews">1.2K</div>
+                        <div class="ig-stat-label">Görüntülenme</div>
+                    </div>
+                </div>
+                <div class="ig-bio" id="igBio">
+                    <p>🐝 Arıcılık tutkunu | Doğal bal üreticisi</p>
+                    <div class="ig-loc"><i class="fas fa-map-marker-alt"></i> <span id="igLocation">Türkiye</span> • <a
+                            class="ig-link" href="#">aricilik.ai</a></div>
+                </div>
+                <div class="ig-tabs">
+                    <div class="ig-tab active" onclick="showIgTab('products')"><i class="fas fa-th"></i> Ürünlerim</div>
+                    <div class="ig-tab" onclick="showIgTab('about')"><i class="fas fa-info-circle"></i> Hakkında</div>
+                    <div class="ig-tab" onclick="showIgTab('contact')"><i class="fas fa-envelope"></i> İletişim</div>
+                    <div class="ig-tab" onclick="showIgTab('add')"><i class="fas fa-plus-circle"></i> İlan Ekle</div>
+                </div>
+            </div>
+            <div id="igTabProducts" class="ig-tab-content active"></div>
+            <div id="igTabAbout" class="ig-tab-content"></div>
+            <div id="igTabContact" class="ig-tab-content"></div>
+            <div id="igTabAdd" class="ig-tab-content"></div>
         </div>
     </div>
 
