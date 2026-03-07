@@ -239,20 +239,54 @@ function showArticle(id) {
 }
 
 // ═══════════════════════
-// MARKETPLACE
+// MARKETPLACE (API-backed)
 // ═══════════════════════
-const products = [
-  { id: 1, title: 'Hakiki Karadeniz Kestane Balı', seller: 'Rize Petekleri', loc: 'Rize / İkizdere', price: '1.250', unit: '1 Kg', emoji: '🍯', verified: true },
-  { id: 2, title: 'Ege Çam Balı (Salgı) - Ödüllü', seller: 'Muğla Arıcılık', loc: 'Muğla / Marmaris', price: '450', unit: '1 Kg', emoji: '🍯', verified: true },
-  { id: 3, title: 'Erzurum Kır Çiçek Balı', seller: 'Dadaş Arıcı', loc: 'Erzurum / Palandöken', price: '600', unit: '1 Kg', emoji: '🌻', verified: true },
-  { id: 4, title: 'Saf Propolis Damla 30ml', seller: 'Toroslar Apiterapi', loc: 'Antalya / Toros Dağları', price: '240', unit: '30 ml', emoji: '💧', verified: true },
-  { id: 5, title: 'Karakovan Petek Bal (Organik)', seller: 'Bitlis Balcısı', loc: 'Bitlis / Hizan', price: '850', unit: '1 Kg', emoji: '📦', verified: true },
-  { id: 6, title: 'Taze Yaş Polen (Arı Ekmeği)', seller: 'Hasat Evi', loc: 'Balıkesir / Kazdağları', price: '320', unit: '500 gr', emoji: '🌼', verified: false }
-];
+let allProducts = [];
 
-function renderMarketplace() {
-  document.getElementById('mpGrid').innerHTML = products.map(p => `
-    <div class="prod-card">
+async function renderMarketplace() {
+  try {
+    const res = await fetch('/api/products');
+    allProducts = await res.json();
+    displayProducts(allProducts);
+  } catch {
+    document.getElementById('mpGrid').innerHTML = '<p style="text-align:center;color:var(--gray-400);padding:40px;">Ürünler yüklenemedi.</p>';
+  }
+}
+
+async function filterProducts() {
+  const cat = document.getElementById('filterCategory')?.value || '';
+  const region = document.getElementById('filterRegion')?.value || '';
+  const verified = document.getElementById('filterVerified')?.checked || false;
+  const sort = document.getElementById('sortProducts')?.value || 'new';
+
+  let url = '/api/products?';
+  if (cat) url += `category=${encodeURIComponent(cat)}&`;
+  if (region) url += `region=${encodeURIComponent(region)}&`;
+  if (verified) url += 'verified=true&';
+
+  try {
+    const res = await fetch(url);
+    let products = await res.json();
+    if (sort === 'low') products.sort((a, b) => a.price - b.price);
+    else if (sort === 'high') products.sort((a, b) => b.price - a.price);
+    displayProducts(products);
+  } catch { }
+}
+
+function clearFilters() {
+  if (document.getElementById('filterCategory')) document.getElementById('filterCategory').value = '';
+  if (document.getElementById('filterRegion')) document.getElementById('filterRegion').value = '';
+  if (document.getElementById('filterVerified')) document.getElementById('filterVerified').checked = false;
+  if (document.getElementById('sortProducts')) document.getElementById('sortProducts').value = 'new';
+  renderMarketplace();
+}
+
+function displayProducts(products) {
+  document.getElementById('prodCount').innerText = products.length;
+  document.getElementById('mpGrid').innerHTML = products.length === 0
+    ? '<p style="text-align:center;color:var(--gray-400);padding:40px;">Bu filtrelere uygun ürün bulunamadı.</p>'
+    : products.map(p => `
+    <div class="prod-card" onclick="showProductDetail('${p.id}')" style="cursor:pointer;">
       <div class="prod-img">
         ${p.verified ? '<div class="prod-badge"><i class="fas fa-check"></i> Onaylı</div>' : ''}
         ${p.emoji}
@@ -262,12 +296,48 @@ function renderMarketplace() {
         <div class="prod-title">${p.title}</div>
         <div class="prod-loc"><i class="fas fa-map-marker-alt"></i> ${p.loc}</div>
         <div class="prod-footer">
-          <div><div class="prod-price">${p.price}₺</div><div class="prod-unit">/ ${p.unit}</div></div>
-          <button class="btn btn-gold" style="padding:8px 16px;font-size:13px;" onclick="alert('Ürün sepete eklendi!')"><i class="fas fa-cart-plus"></i></button>
+          <div><div class="prod-price">${p.price.toLocaleString('tr-TR')}₺</div><div class="prod-unit">/ ${p.unit}</div></div>
+          <button class="btn btn-gold" style="padding:8px 16px;font-size:13px;" onclick="event.stopPropagation(); alert('Ürün sepete eklendi!')"><i class="fas fa-cart-plus"></i></button>
         </div>
       </div>
     </div>
   `).join('');
+}
+
+async function showProductDetail(id) {
+  try {
+    const res = await fetch('/api/products/' + id);
+    const p = await res.json();
+    const modal = document.getElementById('productModal');
+    document.getElementById('productModalContent').innerHTML = `
+      <div style="background:linear-gradient(135deg,#f5e6d3,#ffecd2);padding:48px;text-align:center;position:relative;">
+        <button onclick="document.getElementById('productModal').style.display='none'" style="position:absolute;top:16px;right:16px;background:rgba(0,0,0,.3);color:#fff;border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;">✕</button>
+        <div style="font-size:80px;margin-bottom:12px;">${p.emoji}</div>
+        ${p.verified ? '<div style="display:inline-block;background:var(--green);color:white;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;"><i class="fas fa-check"></i> Onaylı Üretici</div>' : ''}
+      </div>
+      <div style="padding:32px;">
+        <h2 style="font-size:22px;font-weight:800;color:var(--gray-800);margin-bottom:8px;">${p.title}</h2>
+        <div style="display:flex;gap:16px;align-items:center;margin-bottom:20px;flex-wrap:wrap;">
+          <span style="font-size:28px;font-weight:800;color:var(--honey);">${p.price.toLocaleString('tr-TR')}₺</span>
+          <span style="font-size:14px;color:var(--gray-400);">/ ${p.unit}</span>
+          <span style="background:var(--gray-50);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;">${p.category}</span>
+        </div>
+        ${p.description ? `<p style="color:var(--gray-600);line-height:1.7;margin-bottom:24px;">${p.description}</p>` : ''}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;">
+          <div style="background:var(--gray-50);padding:14px;border-radius:12px;"><div style="font-size:11px;color:var(--gray-400);text-transform:uppercase;font-weight:700;margin-bottom:4px;">Satıcı</div><div style="font-weight:600;">${p.seller}</div></div>
+          <div style="background:var(--gray-50);padding:14px;border-radius:12px;"><div style="font-size:11px;color:var(--gray-400);text-transform:uppercase;font-weight:700;margin-bottom:4px;">Bölge</div><div style="font-weight:600;">📍 ${p.loc}</div></div>
+          <div style="background:var(--gray-50);padding:14px;border-radius:12px;"><div style="font-size:11px;color:var(--gray-400);text-transform:uppercase;font-weight:700;margin-bottom:4px;">Kategori</div><div style="font-weight:600;">${p.category}</div></div>
+          <div style="background:var(--gray-50);padding:14px;border-radius:12px;"><div style="font-size:11px;color:var(--gray-400);text-transform:uppercase;font-weight:700;margin-bottom:4px;">Birim</div><div style="font-weight:600;">${p.unit}</div></div>
+        </div>
+        <div style="display:flex;gap:12px;">
+          <button class="btn-primary" style="flex:1;padding:14px;font-size:15px;" onclick="alert('Satıcıya mesaj gönderildi!')"><i class="fas fa-envelope"></i> Satıcıya Yaz</button>
+          <button class="btn btn-gold" style="padding:14px 20px;font-size:15px;" onclick="alert('Ürün sepete eklendi!')"><i class="fas fa-cart-plus"></i></button>
+        </div>
+      </div>
+    `;
+    modal.style.display = 'block';
+    modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+  } catch { alert('Ürün detayı yüklenemedi.'); }
 }
 
 // ═══════════════════════
@@ -275,6 +345,7 @@ function renderMarketplace() {
 // ═══════════════════════
 let isLogin = true;
 let userRole = 'user';
+let authToken = localStorage.getItem('authToken') || null;
 
 function toggleAuth() {
   isLogin = !isLogin;
@@ -293,24 +364,68 @@ function pickRole(r) {
   document.getElementById('rProd').classList.toggle('active', r === 'producer');
 }
 
-// Google Sign-In (demo — shows prompt for Google auth)
-function googleSignIn() {
+// Google Sign-In (creates real account on server)
+async function googleSignIn() {
   const name = prompt('Google hesabınızla giriş yapılıyor.\n\nGoogle hesap adınızı girin:', 'Arıcı Mehmet');
   if (!name) return;
-  const email = name.toLowerCase().replace(/\s+/g, '.') + '@gmail.com';
-  userRole = 'producer';
-  loggedInUser = { email, name, role: userRole };
-  buildInstagramProfile(name, email, userRole);
+  const email = name.toLowerCase().replace(/[^a-z0-9]/g, '') + '@gmail.com';
+  try {
+    // Try login first, then register
+    let res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'google-oauth' }) });
+    if (!res.ok) {
+      res = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password: 'google-oauth', role: 'producer' }) });
+    }
+    const data = await res.json();
+    if (data.token) {
+      authToken = data.token;
+      localStorage.setItem('authToken', authToken);
+      loggedInUser = data.user;
+      buildInstagramProfile(data.user.name, data.user.email, data.user.role);
+    } else { alert(data.error || 'Giriş başarısız'); }
+  } catch { alert('Bağlantı hatası'); }
 }
 
 async function doAuth(e) {
   e.preventDefault();
   const email = document.getElementById('emailIn').value;
+  const password = document.getElementById('passIn').value;
   const name = document.getElementById('nameIn').value || email.split('@')[0];
-  if (!isLogin && (email.includes('uretici') || email.includes('pro'))) userRole = 'producer';
-  if (isLogin) userRole = email.includes('uretici') || email.includes('pro') ? 'producer' : 'user';
-  loggedInUser = { email, name, role: userRole };
-  buildInstagramProfile(name, email, userRole);
+
+  try {
+    let res;
+    if (isLogin) {
+      res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    } else {
+      res = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password, role: userRole }) });
+    }
+    const data = await res.json();
+    if (res.ok && data.token) {
+      authToken = data.token;
+      localStorage.setItem('authToken', authToken);
+      loggedInUser = data.user;
+      buildInstagramProfile(data.user.name, data.user.email, data.user.role);
+    } else {
+      alert(data.error || 'İşlem başarısız');
+    }
+  } catch { alert('Sunucu bağlantı hatası. Sunucunun çalıştığından emin olun.'); }
+}
+
+// Check session on page load
+async function checkSession() {
+  if (!authToken) return;
+  try {
+    const res = await fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + authToken } });
+    if (res.ok) {
+      const data = await res.json();
+      loggedInUser = data.user;
+      // Navigate to auth page and show profile
+      showPage('auth');
+      buildInstagramProfile(data.user.name, data.user.email, data.user.role);
+    } else {
+      localStorage.removeItem('authToken');
+      authToken = null;
+    }
+  } catch { }
 }
 
 async function buildInstagramProfile(name, email, role) {
@@ -435,30 +550,40 @@ function buildIgContact(name, email) {
   `;
 }
 
-// Add listing tab
+// Add listing tab (REAL — posts to server)
 function buildIgAddForm() {
   document.getElementById('igTabAdd').innerHTML = `
     <div class="ig-about">
       <h3 style="font-size:18px;font-weight:700;color:var(--gray-800);margin-bottom:16px;">📦 Yeni İlan Oluştur</h3>
-      <form onsubmit="event.preventDefault(); alert('İlan başarıyla eklendi! ✅'); showIgTab('products');">
+      <form id="addListingForm">
         <div class="ig-about-grid">
           <div class="ig-about-item" style="grid-column:1/-1;">
             <label>Ürün Başlığı</label>
-            <input class="form-control" style="margin-top:8px;" placeholder="Örn: Hakiki Kestane Balı 1 Kg" required>
+            <input id="newTitle" class="form-control" style="margin-top:8px;" placeholder="Örn: Hakiki Kestane Balı 1 Kg" required>
           </div>
           <div class="ig-about-item">
             <label>Kategori</label>
-            <select class="form-control" style="margin-top:8px;">
+            <select id="newCategory" class="form-control" style="margin-top:8px;">
               <option>Süzme Bal</option><option>Petek Bal</option><option>Propolis</option><option>Polen</option><option>Arı Sütü</option>
             </select>
           </div>
           <div class="ig-about-item">
             <label>Fiyat (₺)</label>
-            <input type="number" class="form-control" style="margin-top:8px;" placeholder="450" required>
+            <input id="newPrice" type="number" class="form-control" style="margin-top:8px;" placeholder="450" required>
+          </div>
+          <div class="ig-about-item">
+            <label>Bölge</label>
+            <select id="newRegion" class="form-control" style="margin-top:8px;">
+              <option>Karadeniz</option><option>Ege</option><option>Akdeniz</option><option>Doğu Anadolu</option><option>Marmara</option><option>İç Anadolu</option>
+            </select>
+          </div>
+          <div class="ig-about-item">
+            <label>Birim</label>
+            <input id="newUnit" class="form-control" style="margin-top:8px;" placeholder="1 Kg" value="1 Kg">
           </div>
           <div class="ig-about-item" style="grid-column:1/-1;">
             <label>Açıklama</label>
-            <textarea class="form-control" style="margin-top:8px;" rows="3" placeholder="Ürününüzü detaylı açıklayın..." required></textarea>
+            <textarea id="newDesc" class="form-control" style="margin-top:8px;" rows="3" placeholder="Ürününüzü detaylı açıklayın..." required></textarea>
           </div>
         </div>
         <div style="text-align:center;margin-top:20px;">
@@ -467,9 +592,38 @@ function buildIgAddForm() {
       </form>
     </div>
   `;
+  // Attach submit handler
+  document.getElementById('addListingForm')?.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!authToken) { alert('Önce giriş yapmalısınız!'); return; }
+    const body = {
+      title: document.getElementById('newTitle').value,
+      category: document.getElementById('newCategory').value,
+      price: document.getElementById('newPrice').value,
+      region: document.getElementById('newRegion').value,
+      unit: document.getElementById('newUnit').value,
+      description: document.getElementById('newDesc').value
+    };
+    try {
+      const res = await fetch('/api/products', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (res.ok) {
+        alert('İlan başarıyla eklendi! ✅\n' + data.title);
+        this.reset();
+        showIgTab('products');
+        // Refresh profile products
+        buildIgProducts();
+      } else { alert(data.error || 'İlan eklenirken hata oluştu'); }
+    } catch { alert('Sunucu bağlantı hatası'); }
+  });
 }
 
-function doLogout() {
+async function doLogout() {
+  try {
+    if (authToken) await fetch('/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + authToken } });
+  } catch { }
+  authToken = null;
+  localStorage.removeItem('authToken');
   loggedInUser = null;
   savedChatData = {};
   chatHistory = [];
@@ -541,10 +695,11 @@ function renderAgentArticles(data) {
 // ═══════════════════════
 // INIT
 // ═══════════════════════
-window.onload = function () {
+window.onload = async function () {
   buildCatGrid();
   buildKBSidebar();
   renderKBArticles();
   renderMarketplace();
   checkAPI();
+  await checkSession();
 };

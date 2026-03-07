@@ -150,47 +150,61 @@
                 <h3 style="font-size:16px;font-weight:800;color:var(--brown);margin-bottom:20px;"><i
                         class="fas fa-sliders-h" style="color:var(--honey);margin-right:8px;"></i>Filtrele</h3>
                 <div style="margin-bottom:20px;">
-                    <div style="font-size:14px;font-weight:700;margin-bottom:10px;">Sertifikasyon</div>
-                    <label
-                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
-                            type="checkbox" checked> Onaylı Üretici</label>
-                    <label
-                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
-                            type="checkbox"> Organik Sertifikalı</label>
-                    <label
-                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
-                            type="checkbox"> Lab. Analizli</label>
+                    <div style="font-size:14px;font-weight:700;margin-bottom:10px;">Kategori</div>
+                    <select id="filterCategory" class="form-control" onchange="filterProducts()"
+                        style="font-size:13px;">
+                        <option value="">Tüm Kategoriler</option>
+                        <option value="Süzme Bal">🍯 Süzme Bal</option>
+                        <option value="Petek Bal">📦 Petek Bal</option>
+                        <option value="Propolis">💧 Propolis</option>
+                        <option value="Polen">🌼 Polen</option>
+                        <option value="Arı Sütü">👑 Arı Sütü</option>
+                    </select>
                 </div>
                 <div style="margin-bottom:20px;">
                     <div style="font-size:14px;font-weight:700;margin-bottom:10px;">Yöre</div>
-                    <label
-                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
-                            type="checkbox"> Karadeniz</label>
-                    <label
-                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
-                            type="checkbox"> Ege</label>
-                    <label
-                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
-                            type="checkbox"> Doğu Anadolu</label>
-                    <label
-                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);margin-bottom:8px;"><input
-                            type="checkbox"> Akdeniz</label>
+                    <select id="filterRegion" class="form-control" onchange="filterProducts()" style="font-size:13px;">
+                        <option value="">Tüm Yöreler</option>
+                        <option value="Karadeniz">🌲 Karadeniz</option>
+                        <option value="Ege">🌿 Ege</option>
+                        <option value="Akdeniz">🌊 Akdeniz</option>
+                        <option value="Doğu Anadolu">🏔️ Doğu Anadolu</option>
+                        <option value="Marmara">🌾 Marmara</option>
+                        <option value="İç Anadolu">🌻 İç Anadolu</option>
+                    </select>
                 </div>
+                <div style="margin-bottom:20px;">
+                    <label
+                        style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray-600);cursor:pointer;">
+                        <input type="checkbox" id="filterVerified" onchange="filterProducts()"> Sadece Onaylı Üreticiler
+                    </label>
+                </div>
+                <button onclick="clearFilters()"
+                    style="width:100%;padding:10px;border:1px solid var(--gray-200);border-radius:8px;background:var(--white);font-size:13px;font-weight:600;cursor:pointer;color:var(--gray-600);">
+                    <i class="fas fa-times"></i> Filtreleri Temizle
+                </button>
             </aside>
             <main class="mp-content">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
-                    <div style="font-size:15px;font-weight:600;color:var(--gray-600);"><strong id="prodCount">6</strong>
+                    <div style="font-size:15px;font-weight:600;color:var(--gray-600);"><strong id="prodCount">0</strong>
                         ürün listeleniyor</div>
-                    <select
+                    <select id="sortProducts" onchange="filterProducts()"
                         style="padding:8px 16px;border:1px solid var(--gray-200);border-radius:8px;font-weight:600;">
-                        <option>En Yeniler</option>
-                        <option>Fiyat: Düşük→Yüksek</option>
-                        <option>Popüler</option>
+                        <option value="new">En Yeniler</option>
+                        <option value="low">Fiyat: Düşük→Yüksek</option>
+                        <option value="high">Fiyat: Yüksek→Düşük</option>
                     </select>
                 </div>
                 <div class="mp-grid" id="mpGrid"></div>
             </main>
         </div>
+    </div>
+
+    <!-- ═══ PRODUCT DETAIL MODAL ═══ -->
+    <div id="productModal"
+        style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);overflow-y:auto;">
+        <div style="max-width:600px;margin:60px auto;background:var(--white);border-radius:var(--radius-lg);overflow:hidden;box-shadow:0 24px 48px rgba(0,0,0,.2);"
+            id="productModalContent"></div>
     </div>
 
     <!-- ═══ PAGE: AGENT WEEKLY ═══ -->

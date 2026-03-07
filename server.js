@@ -4,10 +4,38 @@ const cors = require('cors');
 const Anthropic = require('@anthropic-ai/sdk');
 const path = require('path');
 const fs = require('fs');
+const bcrypt = require('bcryptjs');
+const { v4: uuidv4 } = require('uuid');
 
-// ─── Chat Geçmişi Depolama ───
-const CHAT_DIR = path.join(__dirname, 'data', 'chats');
+// ─── Data Directories ───
+const DATA_DIR = path.join(__dirname, 'data');
+const CHAT_DIR = path.join(DATA_DIR, 'chats');
 if (!fs.existsSync(CHAT_DIR)) fs.mkdirSync(CHAT_DIR, { recursive: true });
+
+// ─── User & Session Storage ───
+const USERS_PATH = path.join(DATA_DIR, 'users.json');
+const SESSIONS_PATH = path.join(DATA_DIR, 'sessions.json');
+const PRODUCTS_PATH = path.join(DATA_DIR, 'products.json');
+
+function loadJSON(p, fallback = []) {
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8'));
+    return fallback;
+}
+function saveJSON(p, data) {
+    fs.writeFileSync(p, JSON.stringify(data, null, 2), 'utf8');
+}
+
+// Initialize default products if not exists
+if (!fs.existsSync(PRODUCTS_PATH)) {
+    saveJSON(PRODUCTS_PATH, [
+        { id: uuidv4(), title: 'Hakiki Karadeniz Kestane Balı', seller: 'Rize Petekleri', sellerEmail: 'rize@test.com', region: 'Karadeniz', category: 'Süzme Bal', loc: 'Rize / İkizdere', price: 1250, unit: '1 Kg', emoji: '🍯', verified: true, description: 'Karadeniz yaylalarından tamamen doğal kestane balı. Koyu renkli, güçlü aromalı.', createdAt: new Date().toISOString() },
+        { id: uuidv4(), title: 'Ege Çam Balı (Salgı) - Ödüllü', seller: 'Muğla Arıcılık', sellerEmail: 'mugla@test.com', region: 'Ege', category: 'Süzme Bal', loc: 'Muğla / Marmaris', price: 450, unit: '1 Kg', emoji: '🍯', verified: true, description: 'Dünyaca ünlü Muğla çam balı. Salgı balı olarak da bilinir.', createdAt: new Date().toISOString() },
+        { id: uuidv4(), title: 'Erzurum Kır Çiçek Balı', seller: 'Dadaş Arıcı', sellerEmail: 'erzurum@test.com', region: 'Doğu Anadolu', category: 'Süzme Bal', loc: 'Erzurum / Palandöken', price: 600, unit: '1 Kg', emoji: '🌻', verified: true, description: 'Yüksek rakım flora çeşitliliği ile zengin kır çiçek balı.', createdAt: new Date().toISOString() },
+        { id: uuidv4(), title: 'Saf Propolis Damla 30ml', seller: 'Toroslar Apiterapi', sellerEmail: 'antalya@test.com', region: 'Akdeniz', category: 'Propolis', loc: 'Antalya / Toros Dağları', price: 240, unit: '30 ml', emoji: '💧', verified: true, description: 'Saf propolis ekstresi. Bağışıklık güçlendirici.', createdAt: new Date().toISOString() },
+        { id: uuidv4(), title: 'Karakovan Petek Bal (Organik)', seller: 'Bitlis Balcısı', sellerEmail: 'bitlis@test.com', region: 'Doğu Anadolu', category: 'Petek Bal', loc: 'Bitlis / Hizan', price: 850, unit: '1 Kg', emoji: '📦', verified: true, description: 'Geleneksel karakovan yöntemiyle üretilmiş organik petek bal.', createdAt: new Date().toISOString() },
+        { id: uuidv4(), title: 'Taze Yaş Polen (Arı Ekmeği)', seller: 'Hasat Evi', sellerEmail: 'balikesir@test.com', region: 'Marmara', category: 'Polen', loc: 'Balıkesir / Kazdağları', price: 320, unit: '500 gr', emoji: '🌼', verified: false, description: 'Kazdağları florasından toplanan taze arı poleni.', createdAt: new Date().toISOString() }
+    ]);
+}
 
 function getChatPath(userId) { return path.join(CHAT_DIR, userId + '.json'); }
 
@@ -336,6 +364,152 @@ Gerçekçi, bilimsel ve güncel konulara odaklan. Türkiye arıcılık sektörü
         console.error('Agent makale üretim hatası:', err.message);
         res.json({ weekId: getWeekId(), generatedAt: new Date().toISOString(), articles: defaultArticles, mode: 'fallback' });
     }
+});
+
+// ═══════════════════════════════════════════
+// AUTH SYSTEM
+// ═══════════════════════════════════════════
+
+// Register
+app.post('/api/register', async (req, res) => {
+    try {
+        const { name, email, password, role } = req.body;
+        if (!email || !password || !name) return res.status(400).json({ error: 'Tüm alanlar zorunlu' });
+
+        const users = loadJSON(USERS_PATH, []);
+        if (users.find(u => u.email === email)) return res.status(409).json({ error: 'Bu e-posta zaten kayıtlı' });
+
+        const hash = await bcrypt.hash(password, 10);
+        const user = { id: uuidv4(), name, email, password: hash, role: role || 'user', createdAt: new Date().toISOString() };
+        users.push(user);
+        saveJSON(USERS_PATH, users);
+
+        // Create session
+        const token = uuidv4();
+        const sessions = loadJSON(SESSIONS_PATH, []);
+        sessions.push({ token, userId: user.id, email, createdAt: new Date().toISOString() });
+        saveJSON(SESSIONS_PATH, sessions);
+
+        console.log(`✅ Yeni kullanıcı: ${name} (${email}) [${role}]`);
+        res.json({ token, user: { id: user.id, name, email, role: user.role } });
+    } catch (err) {
+        res.status(500).json({ error: 'Kayıt hatası', details: err.message });
+    }
+});
+
+// Login
+app.post('/api/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) return res.status(400).json({ error: 'E-posta ve şifre zorunlu' });
+
+        const users = loadJSON(USERS_PATH, []);
+        const user = users.find(u => u.email === email);
+        if (!user) return res.status(401).json({ error: 'Kullanıcı bulunamadı' });
+
+        const valid = await bcrypt.compare(password, user.password);
+        if (!valid) return res.status(401).json({ error: 'Şifre hatalı' });
+
+        const token = uuidv4();
+        const sessions = loadJSON(SESSIONS_PATH, []);
+        sessions.push({ token, userId: user.id, email, createdAt: new Date().toISOString() });
+        saveJSON(SESSIONS_PATH, sessions);
+
+        console.log(`🔑 Giriş: ${user.name} (${email})`);
+        res.json({ token, user: { id: user.id, name: user.name, email, role: user.role } });
+    } catch (err) {
+        res.status(500).json({ error: 'Giriş hatası', details: err.message });
+    }
+});
+
+// Session validation
+app.get('/api/me', (req, res) => {
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (!token) return res.status(401).json({ error: 'Token gerekli' });
+
+    const sessions = loadJSON(SESSIONS_PATH, []);
+    const session = sessions.find(s => s.token === token);
+    if (!session) return res.status(401).json({ error: 'Geçersiz oturum' });
+
+    const users = loadJSON(USERS_PATH, []);
+    const user = users.find(u => u.id === session.userId);
+    if (!user) return res.status(401).json({ error: 'Kullanıcı bulunamadı' });
+
+    res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+});
+
+// Logout
+app.post('/api/logout', (req, res) => {
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (token) {
+        let sessions = loadJSON(SESSIONS_PATH, []);
+        sessions = sessions.filter(s => s.token !== token);
+        saveJSON(SESSIONS_PATH, sessions);
+    }
+    res.json({ ok: true });
+});
+
+// ═══════════════════════════════════════════
+// PRODUCT CRUD
+// ═══════════════════════════════════════════
+
+// List products (with filters)
+app.get('/api/products', (req, res) => {
+    let products = loadJSON(PRODUCTS_PATH, []);
+    const { region, category, verified } = req.query;
+    if (region) products = products.filter(p => p.region === region);
+    if (category) products = products.filter(p => p.category === category);
+    if (verified === 'true') products = products.filter(p => p.verified);
+    products.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    res.json(products);
+});
+
+// Get single product
+app.get('/api/products/:id', (req, res) => {
+    const products = loadJSON(PRODUCTS_PATH, []);
+    const product = products.find(p => p.id === req.params.id);
+    if (!product) return res.status(404).json({ error: 'Ürün bulunamadı' });
+    res.json(product);
+});
+
+// Create product (auth required)
+app.post('/api/products', (req, res) => {
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (!token) return res.status(401).json({ error: 'Giriş yapmalısınız' });
+
+    const sessions = loadJSON(SESSIONS_PATH, []);
+    const session = sessions.find(s => s.token === token);
+    if (!session) return res.status(401).json({ error: 'Geçersiz oturum' });
+
+    const users = loadJSON(USERS_PATH, []);
+    const user = users.find(u => u.id === session.userId);
+    if (!user) return res.status(401).json({ error: 'Kullanıcı bulunamadı' });
+
+    const { title, category, price, description, region, unit } = req.body;
+    if (!title || !price) return res.status(400).json({ error: 'Başlık ve fiyat zorunlu' });
+
+    const product = {
+        id: uuidv4(),
+        title,
+        seller: user.name,
+        sellerEmail: user.email,
+        region: region || 'Türkiye',
+        category: category || 'Süzme Bal',
+        loc: region || 'Türkiye',
+        price: Number(price),
+        unit: unit || '1 Kg',
+        emoji: category === 'Propolis' ? '💧' : category === 'Polen' ? '🌼' : category === 'Arı Sütü' ? '👑' : '🍯',
+        verified: false,
+        description: description || '',
+        createdAt: new Date().toISOString()
+    };
+
+    const products = loadJSON(PRODUCTS_PATH, []);
+    products.push(product);
+    saveJSON(PRODUCTS_PATH, products);
+
+    console.log(`📦 Yeni ilan: ${title} — ${user.name}`);
+    res.json(product);
 });
 
 // ─── Health Check ───
