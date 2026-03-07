@@ -20,6 +20,9 @@
             <div class="nav-logo-icon">🐝</div>
             <span>Arıcılık<em>AI</em></span>
         </div>
+        <button class="nav-hamburger" onclick="document.querySelector('.nav-links').classList.toggle('open')">
+            <i class="fas fa-bars"></i>
+        </button>
         <div class="nav-links">
             <div class="nav-link active" onclick="navigate('landing')"><i class="fas fa-home"></i> Ana Sayfa</div>
             <div class="nav-link" onclick="navigate('chat')"><i class="fas fa-robot"></i> AI Asistan</div>
@@ -29,6 +32,9 @@
             <div class="nav-link" onclick="navigate('auth')"><i class="fas fa-user"></i> Giriş</div>
         </div>
         <div class="nav-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Tema Değiştir">
+                <i class="fas fa-moon" id="themeIcon"></i>
+            </button>
             <div class="nav-status" id="apiStatus"><i class="fas fa-circle" style="font-size:8px;"></i> Yükleniyor...
             </div>
         </div>

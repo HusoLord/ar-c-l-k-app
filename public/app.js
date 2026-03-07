@@ -7,6 +7,23 @@ let currentPage = 'landing';
 let loggedInUser = null; // { email, name, role }
 let savedChatData = {};  // server'dan gelen tüm chat geçmişi
 
+// ─── Dark Mode ───
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  const icon = document.getElementById('themeIcon');
+  icon.className = isDark ? 'fas fa-moon' : 'fas fa-sun';
+  localStorage.setItem('theme', isDark ? 'light' : 'dark');
+}
+// Load saved theme
+(function () {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    setTimeout(() => { const i = document.getElementById('themeIcon'); if (i) i.className = 'fas fa-sun'; }, 0);
+  }
+})();
+
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
@@ -17,6 +34,8 @@ function navigate(page) {
 
   currentPage = page;
   window.scrollTo(0, 0);
+  // Close mobile menu
+  document.querySelector('.nav-links')?.classList.remove('open');
 
   // Show/hide footer on certain pages
   document.getElementById('siteFooter').style.display = (page === 'chat') ? 'none' : 'block';
